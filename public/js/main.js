@@ -31,7 +31,9 @@ const routes = [
   [/^#\/analytics$/, Staff.analytics, 'admin'],
 ];
 
+let routeSeq = 0;
 async function router() {
+  const my = ++routeSeq; // хуучин хүсэлтийн хариу шинэ хуудсыг дарж бичихээс сэргийлнэ
   const main = $('#main');
   const hash = location.hash || '#/';
   renderNav();
@@ -45,7 +47,8 @@ async function router() {
       main.innerHTML = '<p class="card">Энэ хуудсанд хандах эрхгүй байна.</p>'; return;
     }
     main.innerHTML = '<p class="muted">Ачааллаж байна…</p>';
-    try { await view(main, m[1]); } catch (e) { main.innerHTML = `<p class="card error">${esc(e.message)}</p>`; }
+    try { await view(main, m[1]); } catch (e) { if (my === routeSeq) main.innerHTML = `<p class="card error">${esc(e.message)}</p>`; }
+    if (my !== routeSeq) return;
     main.focus({ preventScroll: true }); window.scrollTo(0, 0);
     return;
   }
