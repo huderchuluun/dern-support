@@ -11,7 +11,7 @@ BTEC Unit 25 (Багц хөгжүүлэлт), Learning Aim B/C-ийн хүрээ
 - **Хүртээмж:** үсгийн хэмжээ, өндөр тодролын горим, гараар бүрэн удирдах, дэлгэц уншигчийн шошго
 
 ## Технологийн багц
-Front-end: HTML5, CSS3, JavaScript (ES2020, SPA), Chart.js · Back-end: Node.js, Express · Өгөгдлийн сан: SQLite (better-sqlite3) · Нэвтрэлт: JWT, bcrypt · Тест: Jest, Supertest, axe-core · Байршуулалт: GitHub + Render
+Front-end: HTML5, CSS3 (дизайн систем, CSS хувьсагч, харанхуй горим), JavaScript (ES2020, SPA), Chart.js · Back-end: Node.js, Express · Өгөгдлийн сан: SQLite (better-sqlite3) · Нэвтрэлт: JWT, bcrypt · Тест: Jest, Supertest, axe-core · Байршуулалт: GitHub + Render
 
 ## Ажиллуулах
 ```bash
@@ -26,5 +26,8 @@ npm test         # 49 нэгж/интеграцийн тест
 - `v1.0` – үндсэн функцууд
 - `v1.0.1` – туршилтаар илэрсэн алдааны засвар (BUG-01…03)
 - `v2.0` – хилийн нөхцөлийн засвар, аюулгүй байдал, хүртээмж, аналитикийн сайжруулалт (BUG-04…11)
+- `v3.0` – хэрэглэгчийн санал хүсэлтээр UI/UX бүрэн шинэчлэл: 4 алхамт хүсэлтийн маягт, Kanban самбар, хуваарийн grid, модал цонх, харанхуй горим, анимаци (BUG-12)
 
 Зохиогч: M.Khuderchuluun · Дархан Политехник Коллеж · 2026
+
+Онлайн хувилбар: https://dern-support-hiuy.onrender.com
