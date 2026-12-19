@@ -56,7 +56,22 @@ async function router() {
 }
 
 window.addEventListener('hashchange', router);
+// v2: үсгийн хэмжээ ба өндөр тодролын тохиргоо (хадгалагдана)
+function initA11y() {
+  let fs = Number(localStorage.getItem('dern_fs') || 16);
+  const apply = () => {
+    document.documentElement.style.setProperty('--fs', fs + 'px');
+    const hc = localStorage.getItem('dern_hc') === '1';
+    document.body.classList.toggle('hc', hc); $('#contrast').setAttribute('aria-pressed', String(hc));
+  };
+  $('#fsUp').onclick = () => { fs = Math.min(22, fs + 2); localStorage.setItem('dern_fs', fs); apply(); };
+  $('#fsDown').onclick = () => { fs = Math.max(14, fs - 2); localStorage.setItem('dern_fs', fs); apply(); };
+  $('#contrast').onclick = () => { localStorage.setItem('dern_hc', localStorage.getItem('dern_hc') === '1' ? '0' : '1'); apply(); };
+  apply();
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  initA11y();
   $('#menuBtn').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', String(o)); };
   router();
 });

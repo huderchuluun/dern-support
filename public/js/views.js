@@ -151,12 +151,19 @@ Views.requestDetail = async (main, id) => {
     <article class="card" id="quoteBox"><h2>Үнийн санал</h2>
       ${r.quote ? `<dl class="dl"><dt>Ажлын хөлс</dt><dd>${money(r.quote.labour_cost)}</dd><dt>Сэлбэг</dt><dd>${money(r.quote.parts_cost)}</dd><dt><strong>Нийт</strong></dt><dd><strong>${money(r.quote.total)}</strong></dd><dt>Тайлбар</dt><dd>${esc(r.quote.note || '—')}</dd><dt>Төлөв</dt><dd>${esc({ pending: 'Хариу хүлээж байна', accepted: 'Зөвшөөрсөн', declined: 'Татгалзсан' }[r.quote.status])}</dd></dl>` : '<p class="muted">Үнийн санал хараахан ирээгүй байна. Мэргэжилтэн оношилсны дараа илгээнэ.</p>'}
       ${!staff && r.quote && r.quote.status === 'pending' ? '<div class="actions"><button class="btn primary" id="acc">Зөвшөөрөх</button><button class="btn" id="dec">Татгалзах</button></div>' : ''}
+      ${!staff && ['new', 'quoted', 'accepted', 'scheduled'].includes(r.status) ? '<p><button class="btn link" id="cancel">Хүсэлтээ цуцлах</button></p>' : ''}
     </article>
   </section>
   <div id="staffBox"></div>`;
   if (!staff && r.quote && r.quote.status === 'pending') {
     const respond = async (d) => { try { await API.post(`/api/requests/${r.id}/quote/respond`, { decision: d }); toast(d === 'accepted' ? 'Үнийн саналыг зөвшөөрлөө' : 'Татгалзлаа'); Views.requestDetail(main, id); } catch (x) { toast(x.message, 'bad'); } };
     $('#acc').onclick = () => respond('accepted'); $('#dec').onclick = () => respond('declined');
+  }
+  if ($('#cancel')) {
+    $('#cancel').onclick = async () => {
+      if (!confirm('Хүсэлт #' + r.id + '-ийг цуцлах уу?')) return;
+      try { await API.post(`/api/requests/${r.id}/cancel`); toast('Хүсэлт цуцлагдлаа'); Views.requestDetail(main, id); } catch (x) { toast(x.message, 'bad'); }
+    };
   }
   if (staff) Staff.requestTools($('#staffBox'), r, () => Views.requestDetail(main, id));
 };
@@ -187,8 +194,13 @@ Views.article = async (main, id) => {
     <p class="muted">${esc(L.cat[a.category])} · Түвшин: ${esc(L.diff[a.difficulty])}</p>
     <h2>Шинж тэмдэг</h2><p>${esc(a.symptoms)}</p>
     <h2>Засах алхмууд</h2><ol class="steps">${a.steps.split('\n').map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <div class="helpful" id="fb"><span>Энэ заавар тус болсон уу?</span><button class="btn sm" data-h="1">Тийм</button><button class="btn sm" data-h="0">Үгүй</button></div>
     <div class="note">Асуудал шийдэгдээгүй бол <a href="#/requests/new">засварын хүсэлт илгээнэ үү</a>.</div>
   </article>`;
+  $('#fb').querySelectorAll('button').forEach((b) => { b.onclick = async () => {
+    await API.post(`/api/kb/${a.id}/feedback`, { helpful: b.dataset.h === '1' });
+    $('#fb').innerHTML = b.dataset.h === '1' ? '<span>Баярлалаа! Таны үнэлгээ бүртгэгдлээ.</span>' : '<span>Баярлалаа. <a href="#/requests/new">Мэргэжилтэнд хандах</a></span>';
+  }; });
 };
 
 Views.diagnose = async (main) => {

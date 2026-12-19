@@ -16,7 +16,7 @@ Staff.requests = async (main) => {
 };
 
 Staff.requestTools = async (box, r, reload) => {
-  const techs = await API.get('/api/technicians');
+  const [techs, parts] = await Promise.all([API.get('/api/technicians'), API.get('/api/parts')]);
   box.innerHTML = `
   <section class="grid2">
     <article class="card"><h2>Үнийн санал илгээх</h2>
@@ -32,7 +32,18 @@ Staff.requestTools = async (box, r, reload) => {
         <label for="stat">Төлөв</label><select id="stat">${Object.entries(L.status).map(([k, v]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button class="btn primary">Хадгалах</button>
       </form></article>
+    <article class="card"><h2>Ашигласан сэлбэг</h2>
+      ${r.parts.length ? `<ul>${r.parts.map((p) => `<li>${esc(p.name)} × ${p.qty}</li>`).join('')}</ul>` : '<p class="muted">Бүртгэгдээгүй</p>'}
+      <form id="uf" class="form2" novalidate>
+        <div><label for="up">Сэлбэг</label><select id="up">${parts.map((p) => `<option value="${p.id}" ${p.quantity ? '' : 'disabled'}>${esc(p.name)} (үлд. ${p.quantity})</option>`).join('')}</select></div>
+        <div><label for="uq">Тоо</label><input id="uq" type="number" min="1" value="1"></div>
+        <div class="full"><button class="btn primary">Бүртгэх (агуулахаас хасна)</button></div>
+      </form></article>
   </section>`;
+  $('#uf').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await API.post(`/api/requests/${r.id}/parts`, { part_id: Number($('#up').value), qty: Number($('#uq').value) }); toast('Сэлбэг бүртгэгдэж, агуулахаас хасагдлаа'); reload(); } catch (x) { toast(x.message, 'bad'); }
+  };
   $('#qf').onsubmit = async (e) => {
     e.preventDefault();
     try { await API.post(`/api/requests/${r.id}/quote`, { labour_cost: Number($('#lab').value), parts_cost: Number($('#par').value || 0), note: $('#note').value }); toast('Үнийн санал илгээгдлээ'); reload(); } catch (x) { toast(x.message, 'bad'); }
@@ -48,7 +59,7 @@ Staff.parts = async (main) => {
   <div class="head"><h1>Сэлбэгийн агуулах</h1><button class="btn primary" id="add">+ Сэлбэг нэмэх</button></div>
   <form class="search" id="sf" role="search">
     <label for="q" class="sr">Хайх</label><input id="q" placeholder="Нэр, SKU, ангиллаар хайх">
-    <label class="inline"><input type="checkbox" id="low"> Зөвхөн дуусах дөхсөн</label>
+    <label class="inline nowrap"><input type="checkbox" id="low"> Зөвхөн дуусах дөхсөн</label>
     <button class="btn primary">Хайх</button>
   </form>
   <div id="form"></div><div id="list"></div>`;
@@ -87,7 +98,8 @@ Staff.schedule = async (main) => {
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   main.innerHTML = `
   <div class="head"><h1>Өдрийн ажлын хуваарь</h1>
-    <label for="dt" class="sr">Өдөр</label><input type="date" id="dt" value="${today}"></div>
+    <div class="actions"><label for="dt" class="sr">Өдөр</label><input type="date" id="dt" value="${today}"><button class="btn primary" id="auto">Бүгдийг автоматаар оноох</button></div></div>
+  <p class="legend">Ач холбогдлын оноо (0–100) = яаралтай байдал (бага 10 · дунд 25 · өндөр 40 · яаралтай 55) + байгууллага 15 + газар дээр 5 + хүлээсэн хугацаа (цаг тутам 0.5, дээд тал 25). Оноогоогүй ажлыг хамгийн бага ачаалалтай техникчид санал болгоно.</p>
   <div id="sch"></div>`;
   async function load() {
     const s = await API.get('/api/schedule?date=' + $('#dt').value);
@@ -99,39 +111,57 @@ Staff.schedule = async (main) => {
       : '<p class="card">Энэ өдөр товлосон ажил алга.</p>';
     $('#sch').querySelectorAll('[data-a]').forEach((b) => { b.onclick = async () => { await API.patch('/api/requests/' + b.dataset.a, { technician_id: Number(b.dataset.t), status: 'scheduled' }); toast('Техникч оноогдлоо'); load(); }; });
   }
+  $('#auto').onclick = async () => { const r = await API.post('/api/schedule/auto?date=' + $('#dt').value); toast(r.assigned + ' ажил оноогдлоо'); load(); };
   $('#dt').onchange = load; load();
 };
 
-Staff.analytics = async (main) => {
-  const a = await API.get('/api/analytics');
+Staff.analytics = async (main, _id, days = '') => {
+  const a = await API.get('/api/analytics' + (days ? '?days=' + days : ''));
   const rate = a.quotes.n ? Math.round((a.quotes.a / a.quotes.n) * 100) : 0;
+  const wd = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
   main.innerHTML = `
-  <h1>Удирдлагын аналитик</h1>
+  <div class="head"><h1>Удирдлагын аналитик</h1>
+    <div class="actions"><label for="rng" class="sr">Хугацаа</label>
+      <select id="rng"><option value="">Бүх хугацаа</option><option value="30">Сүүлийн 30 хоног</option><option value="90">Сүүлийн 90 хоног</option><option value="365">Сүүлийн 1 жил</option></select>
+      <button class="btn" id="csv">CSV татах</button></div></div>
   <section class="kpis">
     <div class="kpi"><span>Нийт хүсэлт</span><strong>${a.total}</strong></div>
     <div class="kpi"><span>Дундаж шийдвэрлэх хугацаа</span><strong>${a.avgHours ?? '—'} цаг</strong></div>
     <div class="kpi"><span>Үнийн санал зөвшөөрөх хувь</span><strong>${rate}%</strong></div>
     <div class="kpi"><span>Орлого (дууссан ажил)</span><strong>${money(a.revenue)}</strong></div>
   </section>
+  <section class="card insights" aria-labelledby="insH"><h2 id="insH">Автомат дүгнэлт ба зөвлөмж</h2><ul>${a.insights.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></section>
   <section class="grid2">
-    <article class="card"><h2>Асуудлын ангиллаар</h2><canvas id="c1" aria-label="Асуудлын ангиллын график" role="img"></canvas></article>
-    <article class="card"><h2>Долоо хоногийн хүсэлтийн тоо</h2><canvas id="c2" aria-label="Долоо хоногийн чиг хандлагын график" role="img"></canvas></article>
-    <article class="card"><h2>Хамгийн их хэрэглэгдсэн сэлбэг</h2><canvas id="c3" aria-label="Сэлбэгийн хэрэглээний график" role="img"></canvas></article>
-    <article class="card"><h2>Төлөвөөр</h2><canvas id="c4" aria-label="Төлөвийн график" role="img"></canvas></article>
+    <article class="card"><h2>Асуудлын ангиллаар</h2><canvas id="c1" role="img" aria-label="Асуудлын ангиллын график"></canvas></article>
+    <article class="card"><h2>Долоо хоногийн чиг хандлага</h2><canvas id="c2" role="img" aria-label="Долоо хоногийн хүсэлтийн тооны график"></canvas></article>
+    <article class="card"><h2>Гарагаар (ачаалал)</h2><canvas id="c5" role="img" aria-label="Гарагийн ачааллын график"></canvas></article>
+    <article class="card"><h2>Хамгийн их хэрэглэгдсэн сэлбэг</h2><canvas id="c3" role="img" aria-label="Сэлбэгийн хэрэглээний график"></canvas></article>
+    <article class="card"><h2>Төхөөрөмжийн төрлөөр</h2><canvas id="c4" role="img" aria-label="Төхөөрөмжийн төрлийн график"></canvas></article>
   </section>`;
+  $('#rng').value = days;
+  $('#rng').onchange = () => Staff.analytics(main, null, $('#rng').value);
+  $('#csv').onclick = async () => {
+    const res = await fetch('/api/analytics/export.csv' + (days ? '?days=' + days : ''), { headers: { Authorization: 'Bearer ' + API.token } });
+    const url = URL.createObjectURL(await res.blob()); const l = document.createElement('a'); l.href = url; l.download = 'dern-requests.csv'; l.click(); URL.revokeObjectURL(url);
+  };
   const C = window.Chart; if (!C) return;
   const blue = '#1f5fa8';
-  new C($('#c1'), { type: 'bar', data: { labels: a.byCategory.map((x) => L.cat[x.k]), datasets: [{ label: 'Хүсэлт', data: a.byCategory.map((x) => x.n), backgroundColor: blue }] }, options: { plugins: { legend: { display: false } } } });
-  new C($('#c2'), { type: 'line', data: { labels: a.byWeek.map((x) => x.k.slice(5) + '-р 7 хоног'), datasets: [{ label: 'Хүсэлт', data: a.byWeek.map((x) => x.n), borderColor: blue, tension: 0.3 }] }, options: { plugins: { legend: { display: false } } } });
-  new C($('#c3'), { type: 'bar', data: { labels: a.topParts.map((x) => x.k), datasets: [{ label: 'Ширхэг', data: a.topParts.map((x) => x.n), backgroundColor: '#2e8b57' }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } } } });
-  new C($('#c4'), { type: 'doughnut', data: { labels: a.byStatus.map((x) => L.status[x.k]), datasets: [{ data: a.byStatus.map((x) => x.n) }] } });
+  // Chart.js тохиргооны объектыг өөрчилдөг тул график бүрт шинэ объект үүсгэнэ (BUG-10)
+  const opt = () => ({ plugins: { legend: { display: false } } });
+  new C($('#c1'), { type: 'bar', data: { labels: a.byCategory.map((x) => L.cat[x.k]), datasets: [{ data: a.byCategory.map((x) => x.n), backgroundColor: blue }] }, options: opt() });
+  new C($('#c2'), { type: 'line', data: { labels: a.byWeek.map((x) => x.k.slice(5) + '-р д.х'), datasets: [{ data: a.byWeek.map((x) => x.n), borderColor: blue, tension: 0.3 }] }, options: opt() });
+  new C($('#c5'), { type: 'bar', data: { labels: a.byWeekday.map((x) => wd[x.k]), datasets: [{ data: a.byWeekday.map((x) => x.n), backgroundColor: '#b8860b' }] }, options: opt() });
+  new C($('#c3'), { type: 'bar', data: { labels: a.topParts.map((x) => x.k), datasets: [{ data: a.topParts.map((x) => x.n), backgroundColor: '#2e8b57' }] }, options: { ...opt(), indexAxis: 'y' } });
+  new C($('#c4'), { type: 'bar', data: { labels: a.byDevice.map((x) => x.k), datasets: [{ data: a.byDevice.map((x) => x.n), backgroundColor: '#6a5acd' }] }, options: opt() });
 };
 
 Staff.home = async (main) => {
   const s = await API.get('/api/schedule?date=' + new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10));
   const fresh = await API.get('/api/requests?status=new');
+  const low = await API.get('/api/parts?low=1');
   main.innerHTML = `
   <h1>Сайн байна уу, ${esc(API.user.name)}</h1>
+  ${low.length ? `<div class="alert" role="alert"><strong>Анхааруулга:</strong> ${low.length} төрлийн сэлбэг дуусах дөхсөн байна. <a href="#/parts">Агуулах руу очих</a></div>` : ''}
   <section class="kpis">
     <a class="kpi" href="#/schedule"><span>Өнөөдрийн ажил</span><strong>${s.jobs.length}</strong></a>
     <a class="kpi" href="#/staff/requests"><span>Шинэ хүсэлт</span><strong>${fresh.length}</strong></a>

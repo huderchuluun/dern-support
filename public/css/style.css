@@ -23,7 +23,8 @@ nav a:hover, nav a[aria-current="page"] { background: rgba(255,255,255,.14); col
 .who { color: #b9c8dc; font-size: .9rem; margin: 0 6px; }
 .menu-btn { display: none; margin-left: auto; background: transparent; color: #fff; border: 1px solid #6f8bb0; border-radius: 6px; padding: 6px 12px; }
 
-main { padding: 24px 20px 40px; min-height: 70vh; outline: none; }
+main { padding: 24px 20px 40px; min-height: 70vh; }
+main:focus { outline: none; }
 h1 { font-size: 1.7rem; margin: 0 0 12px; } h2 { font-size: 1.2rem; margin: 0 0 8px; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
@@ -84,3 +85,22 @@ tr.low td { background: #fff4e5; }
   .hero { padding: 24px; } .hero h1 { font-size: 1.5rem; }
   .dl { grid-template-columns: 1fr; }
 }
+
+/* v2: хүртээмжийн хэрэгслүүд */
+.a11y { display: flex; gap: 4px; }
+.a11y .btn { background: transparent; color: #fff; border-color: #6f8bb0; }
+body.hc { --bg: #000; --card: #000; --ink: #fff; --muted: #e6e6e6; --line: #fff; --pri: #ffd400; --pri-ink: #000; }
+body.hc .topbar, body.hc .hero { background: #000; border-bottom: 2px solid #fff; }
+body.hc input, body.hc select, body.hc textarea, body.hc .btn:not(.primary), body.hc .table-wrap, body.hc .kpi { background: #000; color: #fff; border-color: #fff; }
+body.hc th { background: #222; color: #fff; } body.hc tr.low td { background: #3a2a00; }
+body.hc .badge { background: #fff; color: #000; } body.hc a { color: #ffd400; }
+.insights { background: #fffbea; border: 1px solid #f0d27a; }
+.insights li { margin-bottom: 6px; }
+body.hc .insights { background: #000; border-color: #ffd400; }
+.alert { background: #fff4e5; border: 1px solid #f3c06b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+body.hc .alert { background: #000; border-color: #ffd400; }
+.legend { font-size: .9rem; color: var(--muted); }
+.helpful { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+label.inline.nowrap { white-space: nowrap; }
+@media (max-width: 760px) { .a11y { width: 100%; justify-content: flex-end; padding-bottom: 8px; } }
+.head .actions { align-items: center; } .head .actions .btn { margin: 0; } .head select, .head input[type=date] { width: auto; }

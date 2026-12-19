@@ -70,7 +70,9 @@ CREATE TABLE IF NOT EXISTS kb_articles (
   symptoms   TEXT NOT NULL,
   steps      TEXT NOT NULL,
   difficulty TEXT NOT NULL DEFAULT 'easy' CHECK (difficulty IN ('easy','medium','hard')),
-  views      INTEGER NOT NULL DEFAULT 0
+  views      INTEGER NOT NULL DEFAULT 0,
+  helpful_yes INTEGER NOT NULL DEFAULT 0,
+  helpful_no  INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS diagnostic_nodes (
@@ -92,6 +94,9 @@ function open(file) {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  // v2 шилжилт: хуучин өгөгдлийн санд шинэ багана нэмэх
+  const cols = db.prepare('PRAGMA table_info(kb_articles)').all().map((c) => c.name);
+  if (!cols.includes('helpful_yes')) db.exec('ALTER TABLE kb_articles ADD COLUMN helpful_yes INTEGER NOT NULL DEFAULT 0; ALTER TABLE kb_articles ADD COLUMN helpful_no INTEGER NOT NULL DEFAULT 0;');
   return db;
 }
 
